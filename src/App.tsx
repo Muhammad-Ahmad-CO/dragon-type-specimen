@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import DragonTypeSpecimen from "./components/ui/dragon-type-specimen";
 import CursorDot from "./CursorDot";
 import Particles from "./Particles";
@@ -69,6 +69,46 @@ export default function App() {
   const toastTimer = useRef<number | undefined>(undefined);
   const bookWrapRef = useRef<HTMLDivElement>(null);
 
+  /**
+   * Theme switcher — a segmented control (clean-room, inspired by the
+   * MIT-licensed Segmented Mode Toggle on 21st.dev: one pill container,
+   * a sliding thumb behind the active option). The thumb is measured
+   * from the active button's real on-screen box, so it glides exactly
+   * onto each option, and re-measures on resize.
+   */
+  const switcherRef = useRef<HTMLDivElement>(null);
+  const pillRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [thumb, setThumb] = useState({ left: 0, width: 0 });
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const idx = THEMES.findIndex((t) => t.id === themeId);
+      const btn = pillRefs.current[idx];
+      if (btn) setThumb({ left: btn.offsetLeft, width: btn.offsetWidth });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (switcherRef.current) ro.observe(switcherRef.current);
+    window.addEventListener("resize", measure);
+    // Fonts loading can shift pill widths after first paint.
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [themeId]);
+
+  // Arrow keys move between themes, like the segmented controls do.
+  const onSwitcherKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const idx = THEMES.findIndex((t) => t.id === themeId);
+    const dir = e.key === "ArrowRight" ? 1 : -1;
+    const next = THEMES[(idx + dir + THEMES.length) % THEMES.length];
+    setThemeId(next.id);
+    pillRefs.current[THEMES.indexOf(next)]?.focus();
+  };
+
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, themeId);
@@ -133,12 +173,26 @@ export default function App() {
       {/* Vignette only — soft dark corners, NO grain anywhere. */}
       <div className="dt-vignette" aria-hidden="true" />
       {/* Fixed sibling of the book — never inside it, so the sticky stage is untouched. */}
-      <div className="dt-theme-switcher" role="group" aria-label="Colour theme">
-        {THEMES.map((t) => (
+      <div
+        className="dt-theme-switcher"
+        role="group"
+        aria-label="Colour theme"
+        ref={switcherRef}
+        onKeyDown={onSwitcherKeyDown}
+      >
+        <span
+          className="dt-theme-thumb"
+          aria-hidden="true"
+          style={{ left: thumb.left, width: thumb.width }}
+        />
+        {THEMES.map((t, i) => (
           <button
             key={t.id}
             type="button"
             data-theme={t.id}
+            ref={(el) => {
+              pillRefs.current[i] = el;
+            }}
             className={
               "dt-theme-pill" + (t.id === themeId ? " dt-theme-pill--active" : "")
             }

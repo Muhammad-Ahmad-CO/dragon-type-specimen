@@ -5,7 +5,27 @@
  * The premium card is golden and shiny: animated gold shimmer sweep, gold
  * gradient border, soft glow, LIMITED EDITION badge. Buy buttons show a
  * short demo note via onBuy (handled by App's toast).
+ *
+ * Card behaviour (clean-room, inspired by the MIT-licensed Holo Card on
+ * 21st.dev — a mouse-tracking spotlight that follows the pointer across a
+ * card — and the tilt/glare pattern of pricing cards there): each card
+ * tracks the pointer and drives CSS vars --mx/--my (spotlight position)
+ * and --rx/--ry (subtle 3D tilt). All effects are our own code; no
+ * 21st.dev source, assets or logos are used.
  */
+
+function hexToRgba(hex: string, alpha: number): string {
+  const m = hex.replace("#", "");
+  const v =
+    m.length === 3
+      ? m
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : m;
+  const n = parseInt(v, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
 
 interface Card {
   name: string;
@@ -72,6 +92,29 @@ export default function GetDrakon({
   night: string;
   onBuy: (name: string) => void;
 }) {
+  const finePointer =
+    typeof window !== "undefined" &&
+    window.matchMedia("(pointer: fine)").matches;
+
+  const trackPointer = (e: React.PointerEvent<HTMLElement>) => {
+    if (!finePointer) return;
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    el.style.setProperty("--mx", `${x}px`);
+    el.style.setProperty("--my", `${y}px`);
+    // Subtle tilt only — the type must stay perfectly readable.
+    el.style.setProperty("--rx", `${((y / r.height - 0.5) * -5).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((x / r.width - 0.5) * 5).toFixed(2)}deg`);
+  };
+
+  const clearPointer = (e: React.PointerEvent<HTMLElement>) => {
+    const el = e.currentTarget;
+    el.style.removeProperty("--rx");
+    el.style.removeProperty("--ry");
+  };
+
   return (
     <section
       className="dt-pricing"
@@ -99,10 +142,22 @@ export default function GetDrakon({
               }
               style={
                 c.premium
-                  ? undefined
-                  : { borderColor: ink + "44", background: night }
+                  ? {
+                      ["--glow" as string]: "rgba(255, 243, 176, 0.55)",
+                      ["--glow-soft" as string]: "rgba(255, 243, 176, 0.35)",
+                    }
+                  : {
+                      borderColor: ink + "44",
+                      background: night,
+                      ["--glow" as string]: hexToRgba(ink, 0.4),
+                      ["--glow-soft" as string]: hexToRgba(ink, 0.16),
+                    }
               }
+              onPointerMove={trackPointer}
+              onPointerLeave={clearPointer}
             >
+              {/* Pointer-following spotlight layer (Holo Card behaviour). */}
+              <span className="dt-price-glow" aria-hidden="true" />
               {c.premium ? (
                 <span className="dt-price-badge">Limited Edition</span>
               ) : null}
@@ -111,7 +166,7 @@ export default function GetDrakon({
               </h3>
               <p
                 className="dt-price-tag"
-                style={{ color: c.premium ? "#6b5312" : ink }}
+                style={{ color: c.premium ? "#4a3808" : ink }}
               >
                 {c.tag}
               </p>
@@ -128,7 +183,7 @@ export default function GetDrakon({
                 {c.points.map((p) => (
                   <li
                     key={p}
-                    style={{ color: c.premium ? "#3d2f0a" : ink }}
+                    style={{ color: c.premium ? "#2e2305" : ink }}
                   >
                     {p}
                   </li>
