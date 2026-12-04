@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import DragonTypeSpecimen from "./components/ui/dragon-type-specimen";
-import SpiderOverlay from "./SpiderOverlay";
 import CursorDot from "./CursorDot";
 import Particles from "./Particles";
 import Preloader from "./Preloader";
@@ -51,18 +50,6 @@ const THEMES: Theme[] = [
 ];
 
 const STORAGE_KEY = "drakon-theme";
-const SPIDER_KEY = "drakon-spider";
-
-function readStoredSpider(): boolean {
-  try {
-    const v = window.localStorage.getItem(SPIDER_KEY);
-    if (v === "off") return false;
-    if (v === "on") return true;
-  } catch {
-    // storage unavailable — fall through to the default
-  }
-  return true;
-}
 
 function readStoredTheme(): ThemeId {
   try {
@@ -77,19 +64,10 @@ function readStoredTheme(): ThemeId {
 export default function App() {
   const [themeId, setThemeId] = useState<ThemeId>(readStoredTheme);
   const theme = THEMES.find((t) => t.id === themeId) ?? THEMES[0];
-  const [spiderOn, setSpiderOn] = useState<boolean>(readStoredSpider);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const bookWrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(SPIDER_KEY, spiderOn ? "on" : "off");
-    } catch {
-      // storage unavailable — the toggle still applies for this visit
-    }
-  }, [spiderOn]);
 
   useEffect(() => {
     try {
@@ -143,9 +121,10 @@ export default function App() {
     <>
       {loading && (
         <Preloader
-          eyeColor={theme.eyeColor}
           night={theme.night}
           ink={theme.ink}
+          dragonColor={theme.dragonColor}
+          eyeColor={theme.eyeColor}
           onDone={() => setLoading(false)}
         />
       )}
@@ -173,21 +152,7 @@ export default function App() {
             {t.label}
           </button>
         ))}
-        <button
-          type="button"
-          data-spider-toggle
-          className={
-            "dt-theme-pill dt-spider-pill" +
-            (spiderOn ? " dt-theme-pill--active" : " dt-theme-pill--off")
-          }
-          aria-pressed={spiderOn}
-          onClick={() => setSpiderOn((v) => !v)}
-        >
-          <span className="dt-spider-dot" aria-hidden="true" />
-          Spider
-        </button>
       </div>
-      <SpiderOverlay enabled={spiderOn} />
       {/* The book. Clicking the dragon roars (mouth + shake + sound). */}
       <div
         ref={bookWrapRef}
@@ -221,9 +186,6 @@ export default function App() {
       <section className="closing-band" style={{ background: theme.night }}>
         <p style={{ color: theme.ink }}>
           Scroll back up and the dragon goes back the way it came.
-        </p>
-        <p className="closing-band-credit" style={{ color: theme.ink }}>
-          Black Widow Spider model by Aiden Vang — CC-BY-SA-4.0
         </p>
       </section>
       {toast && (

@@ -49,18 +49,3 @@ npm run build   # tsc + vite build -> dist/
   probes: /tmp/dragon-probe.py, /tmp/dragon-probe2.py, /tmp/dragon-probe3.py.
 - Final dist: JS index-B2lwZgbO.js, CSS index-05SDCZiD.css (harness ?p= build
   was reverted; identical hash confirms the clean build).
-
-## Black widow spider (added 4 Dec 2026, user order)
-- `src/SpiderOverlay.tsx`: a fixed transparent Three.js canvas (`public/assets/black-widow-spider.glb`)
-  floats above the book (z 9000, below the switcher at 9999, `pointer-events: none`). The spider
-  follows the cursor: it turns toward the pointer, walks after it with the model's built-in `Walk2`
-  animation, and stops (built-in `idle_0`) where the cursor stops. Locomotion is a real-spider scurry:
-  short fast darts (~0.15–0.30s at ~2.25x base speed, Walk2 at 1.7x rate) alternating with full freezes
-  (~0.2–0.6s, idle), small random heading jitter per burst and an occasional (~1 in 4) wider sidestep;
-  every burst re-aims at the cursor so it always converges. Size ~160px desktop / ~108px phone.
-  Toggle pill ("Spider") sits in the theme-switcher cluster; default ON, persisted in localStorage key `drakon-spider`. Works on all
-  7 pages and on phones. Orthographic top-down camera; the model faces its local +Z (verified
-  visually — see `FORWARD_OFFSET` in SpiderOverlay.tsx).
-- Credit (CC-BY-SA-4.0, required): "Black Widow Spider" model by Aiden Vang
-  (https://sketchfab.com/3d-models/black-widow-spider-4d67969a3243460ab2a536a60e4c4de5),
-  shown in the closing band under the main text.

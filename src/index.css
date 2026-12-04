@@ -164,17 +164,6 @@ body {
   }
 }
 
-/* ---- Black widow spider overlay: fixed transparent canvas above the book
-   (z 9000) but below the theme switcher (z 9999); never intercepts input. ---- */
-.dt-spider-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 9000;
-}
-
 /* ---- Custom cursor: ink dot + ring, theme ink colour. Desktop only;
    hidden on touch / reduced motion (CursorDot never starts there).
    The native pointer is hidden while the custom cursor is active; text
@@ -231,63 +220,24 @@ body {
   );
 }
 
-/* ---- Dragon-eye preloader ---- */
+/* ---- Dragon-eye preloader: the stage holds a second, progress-controlled
+   instance of the book, driven across its own eye page — the real WebGL eye.
+   The stage fills the loader; the book's own sticky stage sits at its top. ---- */
 .dt-preloader {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 26px;
-  transition: opacity 0.5s ease;
+  transition: opacity 0.4s ease;
+  overflow: hidden;
 }
 .dt-preloader--out {
   opacity: 0;
   pointer-events: none;
 }
-.dt-preloader-eye {
-  width: min(280px, 62vw);
-}
-.dt-preloader-eye svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.dt-eye-open {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: dt-eye-open 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-}
-@keyframes dt-eye-open {
-  0% { transform: scaleY(0.06); }
-  55% { transform: scaleY(1); }
-  75% { transform: scaleY(1); }
-  82% { transform: scaleY(0.12); }
-  90% { transform: scaleY(1); }
-  100% { transform: scaleY(1); }
-}
-.dt-preloader-word {
-  width: min(460px, 76vw);
-  animation: dt-fade-up 0.7s ease 0.45s both;
-}
-.dt-preloader-word svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.dt-preloader-sub {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  letter-spacing: 0.4em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
-  animation: dt-fade-up 0.7s ease 0.7s both;
-}
-@keyframes dt-fade-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.dt-preloader-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
 /* ---- Roar shake: slight only, ~0.45s. No flash. ---- */
@@ -303,7 +253,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .dt-roar-shake { animation: none; }
-  .dt-eye-open { animation: none; }
   .dt-glyph-rise { animation: none !important; }
 }
 
@@ -620,36 +569,4 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
   pointer-events: none;
-}
-
-/* Spider toggle pill — same cluster/style as the theme pills. The dot is a
-   small black bead (the spider), with a slash through it when switched off. */
-.dt-spider-dot {
-  display: block;
-  width: 14px;
-  height: 14px;
-  flex: none;
-  border-radius: 50%;
-  background: #000;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  position: relative;
-}
-.dt-theme-pill--off {
-  opacity: 0.55;
-}
-.dt-theme-pill--off .dt-spider-dot::after {
-  content: "";
-  position: absolute;
-  left: -2px;
-  right: -2px;
-  top: 50%;
-  height: 1px;
-  background: #fff;
-  transform: rotate(-45deg);
-}
-@media (max-width: 480px) {
-  .dt-spider-dot {
-    width: 12px;
-    height: 12px;
-  }
 }
