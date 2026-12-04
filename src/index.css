@@ -1,0 +1,655 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #de0902;
+}
+
+/* Tailwind preflight (which the original demo runs under) sets border-box
+   globally; without it the closing band's width:100% + padding overflows. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+#root {
+  width: 100%;
+}
+
+/* The component uses a handful of Tailwind utility classes; reproduced here
+   in plain CSS so the build stays dependency-free (React is the only import). */
+.w-full { width: 100%; }
+.relative { position: relative; }
+.sticky { position: sticky; }
+.top-0 { top: 0; }
+.overflow-hidden { overflow: hidden; }
+.select-none { user-select: none; }
+.pointer-events-none { pointer-events: none; }
+.absolute { position: absolute; }
+.inset-x-0 { left: 0; right: 0; }
+.bottom-12 { bottom: 3rem; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.gap-2 { gap: 0.5rem; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.text-\[10px\] { font-size: 10px; }
+.uppercase { text-transform: uppercase; }
+.tracking-\[0\.35em\] { letter-spacing: 0.35em; }
+.transition-opacity { transition-property: opacity; }
+.duration-1000 { transition-duration: 1000ms; }
+.block { display: block; }
+.h-6 { height: 1.5rem; }
+.w-px { width: 1px; }
+.animate-pulse { animation: dt-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@keyframes dt-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) {
+  .motion-reduce\:transition-none { transition: none; }
+  .motion-reduce\:animate-none { animation: none; }
+}
+
+/* Closing band from demo.tsx */
+.closing-band {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 60svh;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  background: #0b0a0b;
+  padding: 0 1.5rem;
+  text-align: center;
+}
+.closing-band p {
+  max-width: 28rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  line-height: 1.625;
+  letter-spacing: 0.3em;
+  color: #f7d117;
+  margin: 0;
+}
+.closing-band .closing-band-credit {
+  max-width: 28rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  opacity: 0.65;
+  text-transform: none;
+}
+
+/* ---- Theme switcher: fixed sibling of the book, above the sticky stage ----
+   The Muse app's own header bar overlays the top ~100px of the Space on
+   phones, so on narrow screens the pills live at the BOTTOM-right instead —
+   clear of the header, and clear of the cover's centred SCROLL cue, which
+   sits at the bottom of the landscape scene band in the middle of the phone
+   screen (the fixed pills sit in the empty band below it). */
+.dt-theme-switcher {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  z-index: 9999;
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.dt-theme-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  line-height: 1;
+}
+.dt-theme-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.dt-theme-pill--active {
+  background: rgba(255, 255, 255, 0.92);
+  color: #111;
+  border-color: #fff;
+}
+.dt-theme-dot {
+  display: flex;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  flex: none;
+}
+.dt-theme-dot span {
+  flex: 1;
+  height: 100%;
+}
+@media (max-width: 480px) {
+  /* Bottom-right on phones: the app header covers the top ~100px. */
+  .dt-theme-switcher {
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    right: 10px;
+    gap: 4px;
+    padding: 4px;
+  }
+  .dt-theme-pill {
+    min-height: 36px;
+    padding: 6px 8px 6px 6px;
+    font-size: 9px;
+    gap: 4px;
+  }
+  .dt-theme-dot {
+    width: 12px;
+    height: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-theme-pill {
+    transition: none;
+  }
+}
+
+/* ---- Black widow spider overlay: fixed transparent canvas above the book
+   (z 9000) but below the theme switcher (z 9999); never intercepts input. ---- */
+.dt-spider-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9000;
+}
+
+/* ---- Custom cursor: ink dot + ring, theme ink colour. Desktop only;
+   hidden on touch / reduced motion (CursorDot never starts there).
+   The native pointer is hidden while the custom cursor is active; text
+   inputs keep their text cursor and the dot fades out over them. ---- */
+.dt-has-cursor,
+.dt-has-cursor * {
+  cursor: none !important;
+}
+.dt-has-cursor input,
+.dt-has-cursor textarea,
+.dt-has-cursor select {
+  cursor: text !important;
+}
+.dt-cursor-dot,
+.dt-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 11000;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.dt-cursor-dot {
+  width: 8px;
+  height: 8px;
+}
+.dt-cursor-ring {
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid currentColor;
+  opacity: 0;
+}
+
+/* ---- Ambient particles: fixed canvas above the book, never intercepts. ---- */
+.dt-particles-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* ---- Vignette ONLY: soft dark corners. No grain anywhere on the site. ---- */
+.dt-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 58%,
+    rgba(0, 0, 0, 0.26) 100%
+  );
+}
+
+/* ---- Dragon-eye preloader ---- */
+.dt-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  transition: opacity 0.5s ease;
+}
+.dt-preloader--out {
+  opacity: 0;
+  pointer-events: none;
+}
+.dt-preloader-eye {
+  width: min(280px, 62vw);
+}
+.dt-preloader-eye svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dt-eye-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dt-eye-open 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes dt-eye-open {
+  0% { transform: scaleY(0.06); }
+  55% { transform: scaleY(1); }
+  75% { transform: scaleY(1); }
+  82% { transform: scaleY(0.12); }
+  90% { transform: scaleY(1); }
+  100% { transform: scaleY(1); }
+}
+.dt-preloader-word {
+  width: min(460px, 76vw);
+  animation: dt-fade-up 0.7s ease 0.45s both;
+}
+.dt-preloader-word svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dt-preloader-sub {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  animation: dt-fade-up 0.7s ease 0.7s both;
+}
+@keyframes dt-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Roar shake: slight only, ~0.45s. No flash. ---- */
+.dt-roar-shake {
+  animation: dt-shake 0.45s ease-out;
+}
+@keyframes dt-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-3px, 2px) rotate(-0.25deg); }
+  40% { transform: translate(3px, -2px) rotate(0.25deg); }
+  60% { transform: translate(-2px, -1px) rotate(-0.15deg); }
+  80% { transform: translate(2px, 1px) rotate(0.15deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-roar-shake { animation: none; }
+  .dt-eye-open { animation: none; }
+  .dt-glyph-rise { animation: none !important; }
+}
+
+/* ---- DRAKON face: glyph rise-in (tester + anywhere DrakonWord staggers) ---- */
+.dt-glyph-rise {
+  animation: dt-glyph-rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes dt-glyph-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Type Tester ---- */
+.dt-tester {
+  width: 100%;
+  padding: 5rem 1.5rem 4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.dt-tester-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  text-align: center;
+}
+.dt-tester-kicker,
+.dt-pricing-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  margin: 0 0 0.75rem;
+  opacity: 0.85;
+}
+.dt-tester-title,
+.dt-pricing-title {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.dt-tester-rule,
+.dt-pricing-rule {
+  width: 72px;
+  height: 2px;
+  margin: 1.25rem auto;
+  opacity: 0.8;
+}
+.dt-tester-note,
+.dt-pricing-note {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  line-height: 1.7;
+  opacity: 0.75;
+  margin: 0 0 2rem;
+}
+.dt-tester-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 2rem;
+  max-width: 1000px;
+}
+.dt-tester-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dt-tester-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+.dt-tester-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(420px, 100%);
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.dt-tester-field input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid;
+  border-radius: 10px;
+  outline: none;
+}
+.dt-tester-field input:focus {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.dt-tester-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+.dt-tester-pill {
+  padding: 0.6rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.dt-tester-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(420px, 100%);
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.dt-tester-slider input[type="range"] {
+  width: 100%;
+}
+.dt-tester-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+.dt-tester-chip {
+  padding: 0.45rem 0.9rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid;
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.dt-tester-chip:hover {
+  opacity: 1;
+}
+.dt-tester-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin: 0;
+}
+
+/* ---- Get DRAKON pricing ---- */
+.dt-pricing {
+  width: 100%;
+  padding: 5rem 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.dt-pricing-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  text-align: center;
+}
+.dt-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  text-align: left;
+}
+.dt-price-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 1px solid;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.dt-price-card h3 {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.dt-price-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  opacity: 0.75;
+  margin: 0;
+}
+.dt-price-amount {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+  margin: 0.25rem 0;
+}
+.dt-price-2x {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin: 0;
+  color: #6b5312;
+}
+.dt-price-card ul {
+  list-style: none;
+  margin: 0.5rem 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  flex: 1;
+}
+.dt-price-card ul li::before {
+  content: "— ";
+  opacity: 0.6;
+}
+.dt-price-buy {
+  padding: 0.75rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: transparent;
+  border: 1px solid;
+  border-radius: 999px;
+  cursor: pointer;
+}
+/* Premium Limited Edition: genuinely golden + shiny — a LIGHT gold face
+   (dark text reads on it), gold gradient border, glow, shimmer sweep. */
+.dt-price-card--premium {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(160deg, #fff3b0, #f6d400 45%, #d9a521) padding-box,
+    linear-gradient(135deg, #f6d400, #fff3b0, #c69a48, #f6d400) border-box;
+  box-shadow: 0 0 32px rgba(246, 212, 0, 0.35);
+}
+.dt-price-card--premium::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255, 243, 176, 0.55) 50%,
+    transparent 60%
+  );
+  transform: translateX(-150%);
+  animation: dt-shimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes dt-shimmer {
+  0% { transform: translateX(-150%); }
+  60%, 100% { transform: translateX(150%); }
+}
+.dt-price-badge {
+  align-self: flex-start;
+  padding: 0.3rem 0.7rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  background: #1a1405;
+  color: #f6d400;
+  border-radius: 999px;
+  margin-bottom: 0.25rem;
+}
+.dt-price-buy--premium {
+  background: #1a1405;
+  border: none;
+  color: #f6d400;
+}
+@media (max-width: 860px) {
+  .dt-pricing-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .dt-pricing-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- Demo toast ---- */
+.dt-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 11001;
+  max-width: calc(100vw - 32px);
+  padding: 0.7rem 1.1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-align: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+/* Spider toggle pill — same cluster/style as the theme pills. The dot is a
+   small black bead (the spider), with a slash through it when switched off. */
+.dt-spider-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  position: relative;
+}
+.dt-theme-pill--off {
+  opacity: 0.55;
+}
+.dt-theme-pill--off .dt-spider-dot::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 1px;
+  background: #fff;
+  transform: rotate(-45deg);
+}
+@media (max-width: 480px) {
+  .dt-spider-dot {
+    width: 12px;
+    height: 12px;
+  }
+}
